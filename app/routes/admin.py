@@ -5,6 +5,8 @@ from app.models import User, Exam, ExamQuestion, Question, Result, Answer
 from datetime import datetime
 from app.routes.auth import admin_required
 import json
+import secrets
+import string
 
 admin = Blueprint('admin', __name__)
 
@@ -218,6 +220,10 @@ def add_exam():
             flash('请填写所有必填项。', 'danger')
             return redirect(url_for('admin.add_exam'))
         
+        if not selected_questions or len(selected_questions) == 0:
+            flash('请至少选择一道题目。', 'danger')
+            return redirect(url_for('admin.add_exam'))
+        
         try:
             start_time = datetime.strptime(start_time_str, '%Y-%m-%dT%H:%M')
             end_time = datetime.strptime(end_time_str, '%Y-%m-%dT%H:%M')
@@ -275,6 +281,10 @@ def edit_exam(exam_id):
         
         if not title or not duration or not start_time_str or not end_time_str:
             flash('请填写所有必填项。', 'danger')
+            return redirect(url_for('admin.edit_exam', exam_id=exam_id))
+        
+        if not selected_questions or len(selected_questions) == 0:
+            flash('请至少选择一道题目。', 'danger')
             return redirect(url_for('admin.edit_exam', exam_id=exam_id))
         
         try:
@@ -418,6 +428,18 @@ def users():
         role=role
     )
 
+def generate_secure_password(length=12):
+    alphabet = string.ascii_letters + string.digits + '!@#$%^&*'
+    password = []
+    password.append(secrets.choice(string.ascii_uppercase))
+    password.append(secrets.choice(string.ascii_lowercase))
+    password.append(secrets.choice(string.digits))
+    password.append(secrets.choice('!@#$%^&*'))
+    for _ in range(length - 4):
+        password.append(secrets.choice(alphabet))
+    secrets.SystemRandom().shuffle(password)
+    return ''.join(password)
+
 @admin.route('/user/<int:user_id>/reset-password', methods=['POST'])
 @login_required
 @admin_required
@@ -428,11 +450,12 @@ def reset_password(user_id):
         flash('您没有权限重置其他管理员的密码。', 'danger')
         return redirect(url_for('admin.users'))
     
-    default_password = '123456'
-    user.set_password(default_password)
+    temporary_password = generate_secure_password()
+    user.set_password(temporary_password)
+    user.must_change_password = True
     db.session.commit()
     
-    flash(f'密码已重置为：{default_password}', 'success')
+    flash(f'密码已重置为：{temporary_password}（用户下次登录时需修改密码）', 'warning')
     return redirect(url_for('admin.users'))
 
 @admin.route('/user/<int:user_id>/toggle-role', methods=['POST'])

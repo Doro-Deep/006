@@ -54,12 +54,14 @@
                             </td>
                             <td>
                                 <form method="POST" action="{{ url_for('admin.reset_password', user_id=user.id) }}" class="d-inline" onsubmit="return confirm('确定要重置该用户的密码吗？');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <button type="submit" class="btn btn-sm btn-warning">
                                         <i class="bi bi-key me-1"></i>重置密码
                                     </button>
                                 </form>
                                 {% if current_user.id != user.id %}
                                 <form method="POST" action="{{ url_for('admin.toggle_role', user_id=user.id) }}" class="d-inline" onsubmit="return confirm('确定要修改该用户的角色吗？');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <button type="submit" class="btn btn-sm btn-{{ 'primary' if user.is_admin() else 'danger' }}">
                                         <i class="bi bi-arrow-left-right me-1"></i>切换角色
                                     </button>

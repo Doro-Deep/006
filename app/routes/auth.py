@@ -37,6 +37,11 @@ def login():
         
         if user and user.check_password(password):
             login_user(user)
+            
+            if user.must_change_password:
+                flash('您需要先修改密码才能继续。', 'warning')
+                return redirect(url_for('auth.profile'))
+            
             flash('登录成功！', 'success')
             next_page = request.args.get('next')
             return redirect(next_page or url_for('main.index'))
@@ -102,10 +107,15 @@ def profile():
         if current_password or new_password or confirm_password:
             if not current_user.check_password(current_password):
                 flash('当前密码错误。', 'danger')
+            elif not new_password or not confirm_password:
+                flash('请填写新密码和确认密码。', 'danger')
             elif new_password != confirm_password:
                 flash('两次输入的新密码不一致。', 'danger')
+            elif len(new_password) < 8:
+                flash('密码长度至少为8位。', 'danger')
             else:
                 current_user.set_password(new_password)
+                current_user.must_change_password = False
                 db.session.commit()
                 flash('密码已更新。', 'success')
         

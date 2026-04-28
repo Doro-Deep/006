@@ -9,6 +9,7 @@ class User(UserMixin, db.Model):
     password_hash = db.Column(db.String(128), nullable=False)
     name = db.Column(db.String(80), nullable=False)
     role = db.Column(db.String(20), nullable=False, default='student')
+    must_change_password = db.Column(db.Boolean, default=False)
     
     results = db.relationship('Result', backref='student', lazy='dynamic')
     

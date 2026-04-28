@@ -48,6 +48,7 @@
                     </span>
                 </div>
                 <form id="exam-form" method="POST" action="{{ url_for('student.submit_exam', result_id=result_id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="card-body">
                         {% for question in questions %}
                         <div class="question-page {% if not loop.first %}d-none{% endif %}" data-question="{{ loop.index }}">

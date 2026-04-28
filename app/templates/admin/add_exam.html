@@ -25,6 +25,7 @@
     </h3>
 
     <form method="POST" action="{{ url_for('admin.add_exam') }}" id="exam-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="row">
             <div class="col-lg-6">
                 <div class="card shadow mb-4">
