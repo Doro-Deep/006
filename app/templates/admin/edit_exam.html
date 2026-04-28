@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+
+{% block title %}编辑试卷 - 在线考试系统{% endblock %}
+
+{% block extra_css %}
+<style>
+    .question-item {
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .question-item:hover {
+        background-color: #f8f9fa;
+    }
+    .question-item.selected {
+        background-color: #e7f1ff;
+        border-color: #0d6efd;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h3 class="mb-4">
+        <i class="bi bi-pencil me-2"></i>编辑试卷
+    </h3>
+
+    <form method="POST" action="{{ url_for('admin.edit_exam', exam_id=exam.id) }}" id="exam-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row">
+            <div class="col-lg-6">
+                <div class="card shadow mb-4">
+                    <div class="card-header bg-warning text-white">
+                        <i class="bi bi-info-circle me-2"></i>基本信息
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label for="title" class="form-label">试卷名称 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="title" name="title" value="{{ exam.title }}" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="description" class="form-label">试卷描述</label>
+                            <textarea class="form-control" id="description" name="description" rows="2">{{ exam.description or '' }}</textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="duration" class="form-label">考试时长（分钟） <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="duration" name="duration" min="1" value="{{ exam.duration }}" required>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="start_time" class="form-label">开始时间 <span class="text-danger">*</span></label>
+                                <input type="datetime-local" class="form-control" id="start_time" name="start_time" value="{{ exam.start_time.strftime('%Y-%m-%dT%H:%M') }}" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="end_time" class="form-label">结束时间 <span class="text-danger">*</span></label>
+                                <input type="datetime-local" class="form-control" id="end_time" name="end_time" value="{{ exam.end_time.strftime('%Y-%m-%dT%H:%M') }}" required>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="is_active" name="is_active" {% if exam.is_active %}checked{% endif %}>
+                                <label class="form-check-label" for="is_active">
+                                    启用试卷
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="card shadow">
+                    <div class="card-header bg-success text-white">
+                        <i class="bi bi-list-check me-2"></i>选择题目
+                        <span class="float-end">
+                            已选: <span id="selected-count">{{ selected_question_ids|length }}</span> 题
+                        </span>
+                    </div>
+                    <div class="card-body" style="max-height: 500px; overflow-y: auto;">
+                        {% if questions %}
+                        {% for question in questions %}
+                        <div class="question-item card mb-2 p-3 {% if question.id in selected_question_ids %}selected{% endif %}" data-id="{{ question.id }}">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="flex-grow-1">
+                                    <span class="badge bg-{{ 'primary' if question.question_type == 'single' else 'warning' if question.question_type == 'multiple' else 'info' }} me-2">
+                                        {% if question.question_type == 'single' %}单选{% elif question.question_type == 'multiple' %}多选{% else %}判断{% endif %}
+                                    </span>
+                                    <span class="badge bg-secondary">{{ question.score }} 分</span>
+                                    <p class="mb-0 mt-1 small">{{ question.content[:80] }}{% if question.content|length > 80 %}...{% endif %}</p>
+                                </div>
+                                <div class="ms-3">
+                                    <input type="checkbox" name="selected_questions" value="{{ question.id }}" class="form-check-input" style="transform: scale(1.5);" {% if question.id in selected_question_ids %}checked{% endif %}>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                        {% else %}
+                        <div class="text-center py-5">
+                            <i class="bi bi-inbox display-4 text-muted"></i>
+                            <p class="text-muted mt-3">暂无题目，请先添加题目</p>
+                            <a href="{{ url_for('admin.add_question') }}" class="btn btn-primary">
+                                <i class="bi bi-plus-circle me-2"></i>添加题目
+                            </a>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-between mt-4">
+            <a href="{{ url_for('admin.exams') }}" class="btn btn-secondary">
+                <i class="bi bi-arrow-left me-2"></i>返回
+            </a>
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-save me-2"></i>保存修改
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.querySelectorAll('.question-item').forEach(item => {
+    item.addEventListener('click', function(e) {
+        if (e.target.type !== 'checkbox') {
+            const checkbox = this.querySelector('input[type="checkbox"]');
+            checkbox.checked = !checkbox.checked;
+            updateSelected();
+        }
+    });
+});
+
+document.querySelectorAll('input[name="selected_questions"]').forEach(checkbox => {
+    checkbox.addEventListener('change', function() {
+        this.closest('.question-item').classList.toggle('selected', this.checked);
+        updateSelected();
+    });
+});
+
+function updateSelected() {
+    const count = document.querySelectorAll('input[name="selected_questions"]:checked').length;
+    document.getElementById('selected-count').textContent = count;
+}
+
+document.getElementById('exam-form').addEventListener('submit', function(e) {
+    const selected = document.querySelectorAll('input[name="selected_questions"]:checked');
+    if (selected.length === 0) {
+        e.preventDefault();
+        alert('请至少选择一道题目！');
+    }
+});
+</script>
+{% endblock %}

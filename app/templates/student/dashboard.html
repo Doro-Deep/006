@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block title %}考试大厅 - 在线考试系统{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h3 class="mb-4">
+        <i class="bi bi-speedometer2 me-2"></i>考试大厅
+    </h3>
+
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <i class="bi bi-clock me-2"></i>即将开始
+                    </h5>
+                    <p class="card-text display-6">{{ upcoming_exams|length }} 场</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <i class="bi bi-play-circle me-2"></i>正在进行
+                    </h5>
+                    <p class="card-text display-6">{{ ongoing_exams|length }} 场</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-secondary text-white">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <i class="bi bi-check-circle me-2"></i>已结束
+                    </h5>
+                    <p class="card-text display-6">{{ past_exams|length }} 场</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if ongoing_exams %}
+    <div class="card shadow mb-4">
+        <div class="card-header bg-success text-white">
+            <i class="bi bi-play-circle me-2"></i>正在进行的考试
+        </div>
+        <div class="card-body">
+            <div class="row">
+                {% for exam in ongoing_exams %}
+                <div class="col-md-6 mb-3">
+                    <div class="card exam-card">
+                        <div class="card-body">
+                            <h5 class="card-title">{{ exam.title }}</h5>
+                            <p class="card-text text-muted small mb-2">{{ exam.description or '暂无描述' }}</p>
+                            <div class="row small text-muted mb-2">
+                                <div class="col-6">
+                                    <i class="bi bi-clock me-1"></i>时长: {{ exam.duration }} 分钟
+                                </div>
+                                <div class="col-6">
+                                    <i class="bi bi-stopwatch me-1"></i>结束于: {{ exam.end_time.strftime('%m-%d %H:%M') }}
+                                </div>
+                            </div>
+                            {% if exam.can_take %}
+                            <a href="{{ url_for('student.start_exam', exam_id=exam.id) }}" class="btn btn-success btn-sm">
+                                <i class="bi bi-play-circle me-1"></i>开始考试
+                            </a>
+                            {% else %}
+                            <span class="badge bg-secondary">已参加</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if upcoming_exams %}
+    <div class="card shadow mb-4">
+        <div class="card-header bg-primary text-white">
+            <i class="bi bi-clock me-2"></i>即将开始的考试
+        </div>
+        <div class="card-body">
+            <div class="row">
+                {% for exam in upcoming_exams %}
+                <div class="col-md-6 mb-3">
+                    <div class="card exam-card">
+                        <div class="card-body">
+                            <h5 class="card-title">{{ exam.title }}</h5>
+                            <p class="card-text text-muted small mb-2">{{ exam.description or '暂无描述' }}</p>
+                            <div class="row small text-muted mb-2">
+                                <div class="col-6">
+                                    <i class="bi bi-calendar me-1"></i>开始: {{ exam.start_time.strftime('%m-%d %H:%M') }}
+                                </div>
+                                <div class="col-6">
+                                    <i class="bi bi-clock me-1"></i>时长: {{ exam.duration }} 分钟
+                                </div>
+                            </div>
+                            <span class="badge bg-primary">未开始</span>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if past_exams %}
+    <div class="card shadow">
+        <div class="card-header bg-secondary text-white">
+            <i class="bi bi-check-circle me-2"></i>已结束的考试
+        </div>
+        <div class="card-body">
+            <div class="row">
+                {% for exam in past_exams %}
+                <div class="col-md-6 mb-3">
+                    <div class="card exam-card">
+                        <div class="card-body">
+                            <h5 class="card-title">{{ exam.title }}</h5>
+                            <p class="card-text text-muted small mb-2">{{ exam.description or '暂无描述' }}</p>
+                            {% if exam.id in results_dict %}
+                            {% set result = results_dict[exam.id] %}
+                            <div class="mb-2">
+                                <strong>成绩：</strong>
+                                <span class="h5 text-{{ 'success' if result.score >= result.total_score * 0.6 else 'danger' }}">
+                                    {{ result.score }} / {{ result.total_score }}
+                                </span>
+                            </div>
+                            <a href="{{ url_for('student.view_result', result_id=result.id) }}" class="btn btn-info btn-sm">
+                                <i class="bi bi-eye me-1"></i>查看详情
+                            </a>
+                            {% else %}
+                            <span class="badge bg-danger">未参加</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if not ongoing_exams and not upcoming_exams and not past_exams %}
+    <div class="text-center py-5">
+        <i class="bi bi-inbox display-1 text-muted"></i>
+        <p class="text-muted mt-3">暂无考试安排</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

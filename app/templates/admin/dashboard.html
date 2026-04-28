@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block title %}仪表板 - 在线考试系统{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h3 class="mb-4">
+        <i class="bi bi-speedometer2 me-2"></i>管理员仪表板
+    </h3>
+
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-subtitle mb-2">用户总数</h6>
+                            <p class="card-text display-6">{{ stats.users_count }}</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-people display-4 opacity-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-subtitle mb-2">题目数量</h6>
+                            <p class="card-text display-6">{{ stats.questions_count }}</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-question-circle display-4 opacity-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-subtitle mb-2">试卷数量</h6>
+                            <p class="card-text display-6">{{ stats.exams_count }}</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-file-earmark-text display-4 opacity-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-subtitle mb-2">已完成考试</h6>
+                            <p class="card-text display-6">{{ stats.results_count }}</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-trophy display-4 opacity-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card shadow">
+                <div class="card-header">
+                    <i class="bi bi-clock me-2"></i>即将开始的考试
+                </div>
+                <div class="card-body">
+                    {% if upcoming_exams %}
+                    <div class="list-group list-group-flush">
+                        {% for exam in upcoming_exams %}
+                        <div class="list-group-item">
+                            <h6 class="mb-1">{{ exam.title }}</h6>
+                            <small class="text-muted">
+                                <i class="bi bi-calendar me-1"></i>{{ exam.start_time.strftime('%Y-%m-%d %H:%M') }}
+                                <span class="ms-2"><i class="bi bi-clock me-1"></i>{{ exam.duration }} 分钟</span>
+                            </small>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-muted text-center py-3">暂无即将开始的考试</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 mb-4">
+            <div class="card shadow">
+                <div class="card-header">
+                    <i class="bi bi-trophy me-2"></i>最近考试记录
+                </div>
+                <div class="card-body">
+                    {% if recent_results %}
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover">
+                            <thead>
+                                <tr>
+                                    <th>学生</th>
+                                    <th>考试</th>
+                                    <th>得分</th>
+                                    <th>状态</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for result in recent_results %}
+                                <tr>
+                                    <td>{{ result.student.name }}</td>
+                                    <td>{{ result.exam.title[:15] }}{% if result.exam.title|length > 15 %}...{% endif %}</td>
+                                    <td>
+                                        <span class="text-{{ 'success' if result.score >= result.total_score * 0.6 else 'danger' }}">
+                                            {{ result.score }}/{{ result.total_score }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-{{ 'success' if result.score >= result.total_score * 0.6 else 'danger' }}">
+                                            {{ '及格' if result.score >= result.total_score * 0.6 else '不及格' }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-muted text-center py-3">暂无考试记录</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-3 mb-3">
+            <a href="{{ url_for('admin.add_question') }}" class="btn btn-primary w-100">
+                <i class="bi bi-plus-circle me-2"></i>添加题目
+            </a>
+        </div>
+        <div class="col-md-3 mb-3">
+            <a href="{{ url_for('admin.add_exam') }}" class="btn btn-success w-100">
+                <i class="bi bi-plus-circle me-2"></i>创建试卷
+            </a>
+        </div>
+        <div class="col-md-3 mb-3">
+            <a href="{{ url_for('admin.questions') }}" class="btn btn-secondary w-100">
+                <i class="bi bi-question-circle me-2"></i>题库管理
+            </a>
+        </div>
+        <div class="col-md-3 mb-3">
+            <a href="{{ url_for('admin.results') }}" class="btn btn-info text-white w-100">
+                <i class="bi bi-trophy me-2"></i>成绩管理
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

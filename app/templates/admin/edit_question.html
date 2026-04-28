@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+
+{% block title %}编辑题目 - 在线考试系统{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow">
+                <div class="card-header bg-warning text-white">
+                    <i class="bi bi-pencil me-2"></i>编辑题目
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('admin.edit_question', question_id=question.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="mb-3">
+                            <label for="content" class="form-label">题目内容 <span class="text-danger">*</span></label>
+                            <textarea class="form-control" id="content" name="content" rows="3" required>{{ question.content }}</textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="question_type" class="form-label">题目类型 <span class="text-danger">*</span></label>
+                            <select class="form-select" id="question_type" name="question_type" required>
+                                <option value="single" {% if question.question_type == 'single' %}selected{% endif %}>单选题</option>
+                                <option value="multiple" {% if question.question_type == 'multiple' %}selected{% endif %}>多选题</option>
+                                <option value="judge" {% if question.question_type == 'judge' %}selected{% endif %}>判断题</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="score" class="form-label">分值</label>
+                            <input type="number" class="form-control" id="score" name="score" value="{{ question.score }}" min="1" required>
+                        </div>
+
+                        <div id="single-options" class="options-section {% if question.question_type != 'single' %}d-none{% endif %}">
+                            <h6 class="mb-3">选项设置</h6>
+                            <div class="mb-2">
+                                <label class="form-label">选项 A</label>
+                                <input type="text" class="form-control" name="option_a" value="{{ options[0] if options|length > 0 else '' }}">
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label">选项 B</label>
+                                <input type="text" class="form-control" name="option_b" value="{{ options[1] if options|length > 1 else '' }}">
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label">选项 C</label>
+                                <input type="text" class="form-control" name="option_c" value="{{ options[2] if options|length > 2 else '' }}">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">选项 D</label>
+                                <input type="text" class="form-control" name="option_d" value="{{ options[3] if options|length > 3 else '' }}">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">正确答案</label>
+                                <div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="radio" name="correct_answer" id="ans_a" value="A" {% if question.correct_answer == 'A' %}checked{% endif %}>
+                                        <label class="form-check-label" for="ans_a">A</label>
+                                    </div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="radio" name="correct_answer" id="ans_b" value="B" {% if question.correct_answer == 'B' %}checked{% endif %}>
+                                        <label class="form-check-label" for="ans_b">B</label>
+                                    </div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="radio" name="correct_answer" id="ans_c" value="C" {% if question.correct_answer == 'C' %}checked{% endif %}>
+                                        <label class="form-check-label" for="ans_c">C</label>
+                                    </div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="radio" name="correct_answer" id="ans_d" value="D" {% if question.correct_answer == 'D' %}checked{% endif %}>
+                                        <label class="form-check-label" for="ans_d">D</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="multiple-options" class="options-section {% if question.question_type != 'multiple' %}d-none{% endif %}">
+                            <h6 class="mb-3">选项设置（可多选）</h6>
+                            <div class="mb-2">
+                                <label class="form-label">选项 A</label>
+                                <input type="text" class="form-control" name="option_a" value="{{ options[0] if options|length > 0 else '' }}">
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label">选项 B</label>
+                                <input type="text" class="form-control" name="option_b" value="{{ options[1] if options|length > 1 else '' }}">
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label">选项 C</label>
+                                <input type="text" class="form-control" name="option_c" value="{{ options[2] if options|length > 2 else '' }}">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">选项 D</label>
+                                <input type="text" class="form-control" name="option_d" value="{{ options[3] if options|length > 3 else '' }}">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">正确答案（多选）</label>
+                                <div>
+                                    {% set correct_answers = question.correct_answer.split(',') %}
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="checkbox" name="correct_answer" id="mans_a" value="A" {% if 'A' in correct_answers %}checked{% endif %}>
+                                        <label class="form-check-label" for="mans_a">A</label>
+                                    </div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="checkbox" name="correct_answer" id="mans_b" value="B" {% if 'B' in correct_answers %}checked{% endif %}>
+                                        <label class="form-check-label" for="mans_b">B</label>
+                                    </div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="checkbox" name="correct_answer" id="mans_c" value="C" {% if 'C' in correct_answers %}checked{% endif %}>
+                                        <label class="form-check-label" for="mans_c">C</label>
+                                    </div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="checkbox" name="correct_answer" id="mans_d" value="D" {% if 'D' in correct_answers %}checked{% endif %}>
+                                        <label class="form-check-label" for="mans_d">D</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="judge-options" class="options-section {% if question.question_type != 'judge' %}d-none{% endif %}">
+                            <h6 class="mb-3">正确答案</h6>
+                            <div>
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="radio" name="correct_answer" id="judge_t" value="T" {% if question.correct_answer == 'T' %}checked{% endif %}>
+                                    <label class="form-check-label" for="judge_t">正确</label>
+                                </div>
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="radio" name="correct_answer" id="judge_f" value="F" {% if question.correct_answer == 'F' %}checked{% endif %}>
+                                    <label class="form-check-label" for="judge_f">错误</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between mt-4">
+                            <a href="{{ url_for('admin.questions') }}" class="btn btn-secondary">
+                                <i class="bi bi-arrow-left me-2"></i>返回
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-save me-2"></i>保存修改
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('question_type').addEventListener('change', function() {
+    const type = this.value;
+    document.querySelectorAll('.options-section').forEach(el => el.classList.add('d-none'));
+    
+    if (type === 'single') {
+        document.getElementById('single-options').classList.remove('d-none');
+    } else if (type === 'multiple') {
+        document.getElementById('multiple-options').classList.remove('d-none');
+    } else if (type === 'judge') {
+        document.getElementById('judge-options').classList.remove('d-none');
+    }
+});
+</script>
+{% endblock %}

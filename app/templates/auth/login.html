@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}登录 - 在线考试系统{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-4">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white text-center py-3">
+                    <i class="bi bi-box-arrow-in-right display-4"></i>
+                    <h4 class="mt-2">用户登录</h4>
+                </div>
+                <div class="card-body p-4">
+                    <form method="POST" action="{{ url_for('auth.login') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="mb-3">
+                            <label for="username" class="form-label">
+                                <i class="bi bi-person me-1"></i>用户名
+                            </label>
+                            <input type="text" class="form-control" id="username" name="username" placeholder="请输入用户名" required autofocus>
+                        </div>
+                        <div class="mb-3">
+                            <label for="password" class="form-label">
+                                <i class="bi bi-lock me-1"></i>密码
+                            </label>
+                            <input type="password" class="form-control" id="password" name="password" placeholder="请输入密码" required>
+                        </div>
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="bi bi-box-arrow-in-right me-2"></i>登录
+                            </button>
+                        </div>
+                    </form>
+                    <hr>
+                    <div class="text-center">
+                        <p class="mb-0">还没有账号？
+                            <a href="{{ url_for('auth.register') }}" class="text-primary">立即注册</a>
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="card mt-4">
+                <div class="card-header">
+                    <i class="bi bi-info-circle me-1"></i>测试账号
+                </div>
+                <div class="card-body small">
+                    <p class="mb-1"><strong>管理员：</strong> admin / 123456</p>
+                    <p class="mb-0"><strong>学生：</strong> student / 123456</p>
+                    <p class="text-muted mt-2">首次运行时请使用 init_db.py 初始化数据</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
