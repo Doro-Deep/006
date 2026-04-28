@@ -1,0 +1,294 @@
+{% extends "base.html" %}
+
+{% block title %}{{ exam.title }} - 在线考试系统{% endblock %}
+
+{% block extra_css %}
+<style>
+    .option-label {
+        cursor: pointer;
+        padding: 10px 15px;
+        border: 1px solid #dee2e6;
+        border-radius: 5px;
+        display: block;
+        transition: all 0.2s;
+    }
+    .option-label:hover {
+        background-color: #f8f9fa;
+    }
+    .option-label.selected {
+        background-color: #e7f1ff;
+        border-color: #0d6efd;
+    }
+    input[type="radio"]:checked + .option-label,
+    input[type="checkbox"]:checked + .option-label {
+        background-color: #e7f1ff;
+        border-color: #0d6efd;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="timer-container">
+        <div class="card shadow">
+            <div class="card-body">
+                <h6 class="card-subtitle text-muted mb-1">剩余时间</h6>
+                <div id="timer" class="display-6 text-primary fw-bold">--:--</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-9">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <i class="bi bi-file-earmark-text me-2"></i>{{ exam.title }}
+                    <span class="float-end">
+                        <span id="current-question">1</span> / {{ questions|length }}
+                    </span>
+                </div>
+                <form id="exam-form" method="POST" action="{{ url_for('student.submit_exam', result_id=result_id) }}">
+                    <div class="card-body">
+                        {% for question in questions %}
+                        <div class="question-page {% if not loop.first %}d-none{% endif %}" data-question="{{ loop.index }}">
+                            <div class="card question-card">
+                                <div class="card-header">
+                                    <span class="badge bg-{{ 'primary' if question.question_type == 'single' else 'warning' if question.question_type == 'multiple' else 'info' }} me-2">
+                                        {% if question.question_type == 'single' %}单选{% elif question.question_type == 'multiple' %}多选{% else %}判断{% endif %}
+                                    </span>
+                                    <span class="badge bg-secondary">{{ question.score }} 分</span>
+                                </div>
+                                <div class="card-body">
+                                    <h5 class="mb-4">{{ loop.index }}. {{ question.content }}</h5>
+                                    
+                                    {% if question.question_type == 'single' %}
+                                    <div class="mb-3">
+                                        {% for option in question.options %}
+                                        {% if option %}
+                                        <div class="mb-2">
+                                            <input type="radio" name="answer_{{ question.id }}" id="q{{ question.id }}_{{ loop.index }}" value="{{ 'ABCD'[loop.index0] }}" class="d-none" required>
+                                            <label for="q{{ question.id }}_{{ loop.index }}" class="option-label">
+                                                <strong>{{ 'ABCD'[loop.index0] }}.</strong> {{ option }}
+                                            </label>
+                                        </div>
+                                        {% endif %}
+                                        {% endfor %}
+                                    </div>
+                                    {% elif question.question_type == 'multiple' %}
+                                    <div class="mb-3">
+                                        <small class="text-muted">（本题为多选题，请选择所有正确答案）</small>
+                                        {% for option in question.options %}
+                                        {% if option %}
+                                        <div class="mb-2 mt-2">
+                                            <input type="checkbox" name="answer_{{ question.id }}" id="q{{ question.id }}_{{ loop.index }}" value="{{ 'ABCD'[loop.index0] }}" class="d-none">
+                                            <label for="q{{ question.id }}_{{ loop.index }}" class="option-label">
+                                                <strong>{{ 'ABCD'[loop.index0] }}.</strong> {{ option }}
+                                            </label>
+                                        </div>
+                                        {% endif %}
+                                        {% endfor %}
+                                    </div>
+                                    {% else %}
+                                    <div class="mb-3">
+                                        <div class="mb-2">
+                                            <input type="radio" name="answer_{{ question.id }}" id="q{{ question.id }}_T" value="T" class="d-none" required>
+                                            <label for="q{{ question.id }}_T" class="option-label">
+                                                <strong>A.</strong> 正确
+                                            </label>
+                                        </div>
+                                        <div class="mb-2">
+                                            <input type="radio" name="answer_{{ question.id }}" id="q{{ question.id }}_F" value="F" class="d-none" required>
+                                            <label for="q{{ question.id }}_F" class="option-label">
+                                                <strong>B.</strong> 错误
+                                            </label>
+                                        </div>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div class="card-footer">
+                        <div class="d-flex justify-content-between">
+                            <button type="button" id="prev-btn" class="btn btn-secondary" disabled>
+                                <i class="bi bi-chevron-left me-1"></i>上一题
+                            </button>
+                            <button type="button" id="submit-btn" class="btn btn-danger d-none" data-bs-toggle="modal" data-bs-target="#submitModal">
+                                <i class="bi bi-send me-1"></i>提交试卷
+                            </button>
+                            <button type="button" id="next-btn" class="btn btn-primary">
+                                下一题<i class="bi bi-chevron-right ms-1"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="modal fade" id="submitModal" tabindex="-1">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title">确认提交</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <p>确定要提交试卷吗？</p>
+                                    <p class="text-danger"><strong>提交后将无法修改答案！</strong></p>
+                                    <p id="unanswered-count" class="text-warning"></p>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                                    <button type="submit" class="btn btn-danger">确认提交</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-3">
+            <div class="card shadow">
+                <div class="card-header">
+                    <i class="bi bi-grid-3x3 me-2"></i>题目导航
+                </div>
+                <div class="card-body">
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for question in questions %}
+                        <button type="button" class="nav-question btn btn-outline-secondary" data-question="{{ loop.index }}" style="width: 40px;">
+                            {{ loop.index }}
+                        </button>
+                        {% endfor %}
+                    </div>
+                    <hr>
+                    <div class="small text-muted">
+                        <p class="mb-1"><span class="badge bg-success">已答</span></p>
+                        <p class="mb-1"><span class="badge bg-secondary">未答</span></p>
+                        <p class="mb-0"><span class="badge bg-primary">当前</span></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentQuestion = 1;
+const totalQuestions = {{ questions|length }};
+let remainingSeconds = {{ remaining_seconds }};
+
+function updateTimer() {
+    const minutes = Math.floor(remainingSeconds / 60);
+    const seconds = remainingSeconds % 60;
+    const timerEl = document.getElementById('timer');
+    timerEl.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+    
+    if (remainingSeconds <= 60) {
+        timerEl.classList.add('text-danger', 'timer-warning');
+    }
+    
+    if (remainingSeconds <= 0) {
+        autoSubmit();
+    }
+    
+    remainingSeconds--;
+}
+
+function autoSubmit() {
+    clearInterval(timerInterval);
+    document.getElementById('exam-form').submit();
+}
+
+function showQuestion(num) {
+    document.querySelectorAll('.question-page').forEach((el, i) => {
+        el.classList.toggle('d-none', i + 1 !== num);
+    });
+    
+    document.getElementById('current-question').textContent = num;
+    currentQuestion = num;
+    
+    document.getElementById('prev-btn').disabled = num === 1;
+    document.getElementById('next-btn').classList.toggle('d-none', num === totalQuestions);
+    document.getElementById('submit-btn').classList.toggle('d-none', num !== totalQuestions);
+    
+    document.querySelectorAll('.nav-question').forEach(btn => {
+        const qNum = parseInt(btn.dataset.question);
+        btn.classList.toggle('btn-primary', qNum === num);
+        btn.classList.toggle('btn-outline-secondary', qNum !== num);
+    });
+}
+
+function checkAnswered() {
+    document.querySelectorAll('.nav-question').forEach(btn => {
+        const qNum = parseInt(btn.dataset.question);
+        const questionPage = document.querySelector(`[data-question="${qNum}"]`);
+        const inputs = questionPage.querySelectorAll('input:checked');
+        const allInputs = questionPage.querySelectorAll('input[type="radio"], input[type="checkbox"]');
+        
+        if (inputs.length > 0) {
+            btn.classList.add('btn-success');
+            btn.classList.remove('btn-outline-secondary');
+        }
+    });
+}
+
+function getUnansweredCount() {
+    let count = 0;
+    document.querySelectorAll('.nav-question').forEach(btn => {
+        if (!btn.classList.contains('btn-success')) {
+            count++;
+        }
+    });
+    return count;
+}
+
+document.getElementById('prev-btn').addEventListener('click', () => {
+    if (currentQuestion > 1) {
+        showQuestion(currentQuestion - 1);
+    }
+});
+
+document.getElementById('next-btn').addEventListener('click', () => {
+    if (currentQuestion < totalQuestions) {
+        showQuestion(currentQuestion + 1);
+    }
+});
+
+document.querySelectorAll('.nav-question').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const qNum = parseInt(btn.dataset.question);
+        showQuestion(qNum);
+    });
+});
+
+document.querySelectorAll('input[type="radio"], input[type="checkbox"]').forEach(input => {
+    input.addEventListener('change', () => {
+        checkAnswered();
+        const label = input.nextElementSibling;
+        if (input.type === 'radio') {
+            const name = input.name;
+            document.querySelectorAll(`input[name="${name}"]`).forEach(radio => {
+                radio.nextElementSibling.classList.remove('selected');
+            });
+        }
+        label.classList.toggle('selected', input.checked);
+    });
+});
+
+document.getElementById('submitModal').addEventListener('show.bs.modal', () => {
+    const unanswered = getUnansweredCount();
+    const countEl = document.getElementById('unanswered-count');
+    if (unanswered > 0) {
+        countEl.textContent = `还有 ${unanswered} 道题目未作答。`;
+        countEl.classList.remove('d-none');
+    } else {
+        countEl.classList.add('d-none');
+    }
+});
+
+const timerInterval = setInterval(updateTimer, 1000);
+updateTimer();
+checkAnswered();
+</script>
+{% endblock %}
