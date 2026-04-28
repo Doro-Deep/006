@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block title %}成绩管理 - 在线考试系统{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h3 class="mb-4">
+        <i class="bi bi-trophy me-2"></i>成绩管理
+    </h3>
+
+    <div class="card shadow mb-4">
+        <div class="card-body">
+            <form method="GET" action="{{ url_for('admin.results') }}" class="row g-3">
+                <div class="col-md-4">
+                    <select class="form-select" name="exam_id">
+                        <option value="">所有考试</option>
+                        {% for exam in exams %}
+                        <option value="{{ exam.id }}" {% if selected_exam_id == exam.id %}selected{% endif %}>{{ exam.title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-search me-1"></i>筛选
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card shadow">
+        <div class="card-body">
+            {% if pagination.items %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>学生姓名</th>
+                            <th>考试名称</th>
+                            <th>得分</th>
+                            <th>总分</th>
+                            <th>状态</th>
+                            <th>提交时间</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for result in pagination.items %}
+                        <tr>
+                            <td>{{ loop.index + (pagination.page - 1) * pagination.per_page }}</td>
+                            <td>{{ result.student.name }}</td>
+                            <td>{{ result.exam.title }}</td>
+                            <td>
+                                <span class="fw-bold text-{{ 'success' if result.score >= result.total_score * 0.6 else 'danger' }}">
+                                    {{ result.score }}
+                                </span>
+                            </td>
+                            <td>{{ result.total_score }}</td>
+                            <td>
+                                <span class="badge bg-{{ 'success' if result.score >= result.total_score * 0.6 else 'danger' }}">
+                                    {{ '及格' if result.score >= result.total_score * 0.6 else '不及格' }}
+                                </span>
+                            </td>
+                            <td>{{ result.submit_time.strftime('%Y-%m-%d %H:%M') }}</td>
+                            <td>
+                                <a href="{{ url_for('admin.result_detail', result_id=result.id) }}" class="btn btn-sm btn-info">
+                                    <i class="bi bi-eye"></i> 详情
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if pagination.pages > 1 %}
+            <nav class="mt-4">
+                <ul class="pagination justify-content-center">
+                    {% if pagination.has_prev %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('admin.results', page=pagination.prev_num, exam_id=selected_exam_id or '') }}">上一页</a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">上一页</span>
+                    </li>
+                    {% endif %}
+
+                    {% for page in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                    {% if page %}
+                    {% if page != pagination.page %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('admin.results', page=page, exam_id=selected_exam_id or '') }}">{{ page }}</a>
+                    </li>
+                    {% else %}
+                    <li class="page-item active">
+                        <span class="page-link">{{ page }}</span>
+                    </li>
+                    {% endif %}
+                    {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">...</span>
+                    </li>
+                    {% endif %}
+                    {% endfor %}
+
+                    {% if pagination.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('admin.results', page=pagination.next_num, exam_id=selected_exam_id or '') }}">下一页</a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">下一页</span>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+            {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-inbox display-1 text-muted"></i>
+                <p class="text-muted mt-3">暂无成绩记录</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

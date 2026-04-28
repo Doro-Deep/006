@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block title %}成绩详情 - 在线考试系统{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow">
+                <div class="card-header bg-{{ 'success' if result.score >= result.total_score * 0.6 else 'danger' }} text-white text-center">
+                    <h4 class="mb-0">
+                        <i class="bi bi-trophy me-2"></i>成绩详情
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <h6 class="card-subtitle text-muted">学生</h6>
+                                    <p class="card-text">{{ student.name }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <h6 class="card-subtitle text-muted">得分</h6>
+                                    <p class="card-text display-6">
+                                        <span class="text-{{ 'success' if result.score >= result.total_score * 0.6 else 'danger' }}">
+                                            {{ result.score }}
+                                        </span>
+                                        <small class="text-muted">/ {{ result.total_score }}</small>
+                                    </p>
+                                    <span class="badge bg-{{ 'success' if result.score >= result.total_score * 0.6 else 'danger' }}">
+                                        {{ '及格' if result.score >= result.total_score * 0.6 else '不及格' }}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <h6 class="card-subtitle text-muted">考试名称</h6>
+                                    <p class="card-text">{{ exam.title }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <h6 class="card-subtitle text-muted">提交时间</h6>
+                                    <p class="card-text">{{ result.submit_time.strftime('%Y-%m-%d %H:%M:%S') }}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr>
+                    <h5 class="mb-3"><i class="bi bi-list-check me-2"></i>答题详情</h5>
+                    
+                    {% for item in questions %}
+                    <div class="card mb-3">
+                        <div class="card-header">
+                            <span class="badge bg-{{ 'success' if item.is_correct else 'danger' }} me-2">
+                                {{ '正确' if item.is_correct else '错误' }}
+                            </span>
+                            <span class="badge bg-secondary me-2">
+                                {% if item.question.question_type == 'single' %}单选{% elif item.question.question_type == 'multiple' %}多选{% else %}判断{% endif %}
+                            </span>
+                            <span class="badge bg-{{ 'success' if item.is_correct else 'secondary' }}">
+                                {{ item.question.score if item.is_correct else 0 }} / {{ item.question.score }} 分
+                            </span>
+                        </div>
+                        <div class="card-body">
+                            <h6 class="card-title">{{ loop.index }}. {{ item.question.content }}</h6>
+                            
+                            {% if item.question.question_type != 'judge' and item.options %}
+                            <div class="mb-3">
+                                {% for option in item.options %}
+                                {% if option %}
+                                <div class="mb-1">
+                                    {% set option_letter = 'ABCD'[loop.index0] %}
+                                    {% set is_student_answer = option_letter in item.student_answer.split(',') %}
+                                    {% set is_correct_answer = option_letter in item.question.correct_answer.split(',') %}
+                                    
+                                    <span class="{% if is_student_answer and not is_correct_answer %}text-danger{% elif is_correct_answer %}text-success{% endif %}">
+                                        {% if is_student_answer %}<strong>{% endif %}
+                                        {{ option_letter }}. {{ option }}
+                                        {% if is_student_answer %}</strong>{% endif %}
+                                        {% if is_correct_answer %}<i class="bi bi-check-circle-fill text-success ms-1"></i>{% endif %}
+                                        {% if is_student_answer and not is_correct_answer %}<i class="bi bi-x-circle-fill text-danger ms-1"></i>{% endif %}
+                                    </span>
+                                </div>
+                                {% endif %}
+                                {% endfor %}
+                            </div>
+                            {% elif item.question.question_type == 'judge' %}
+                            <div class="mb-3">
+                                <div class="mb-1">
+                                    {% set is_student_T = item.student_answer == 'T' %}
+                                    {% set is_correct_T = item.question.correct_answer == 'T' %}
+                                    <span class="{% if is_student_T and not is_correct_T %}text-danger{% elif is_correct_T %}text-success{% endif %}">
+                                        {% if is_student_T %}<strong>{% endif %}
+                                        A. 正确
+                                        {% if is_student_T %}</strong>{% endif %}
+                                        {% if is_correct_T %}<i class="bi bi-check-circle-fill text-success ms-1"></i>{% endif %}
+                                        {% if is_student_T and not is_correct_T %}<i class="bi bi-x-circle-fill text-danger ms-1"></i>{% endif %}
+                                    </span>
+                                </div>
+                                <div class="mb-1">
+                                    {% set is_student_F = item.student_answer == 'F' %}
+                                    {% set is_correct_F = item.question.correct_answer == 'F' %}
+                                    <span class="{% if is_student_F and not is_correct_F %}text-danger{% elif is_correct_F %}text-success{% endif %}">
+                                        {% if is_student_F %}<strong>{% endif %}
+                                        B. 错误
+                                        {% if is_student_F %}</strong>{% endif %}
+                                        {% if is_correct_F %}<i class="bi bi-check-circle-fill text-success ms-1"></i>{% endif %}
+                                        {% if is_student_F and not is_correct_F %}<i class="bi bi-x-circle-fill text-danger ms-1"></i>{% endif %}
+                                    </span>
+                                </div>
+                            </div>
+                            {% endif %}
+                            
+                            <div class="small">
+                                {% if not item.is_correct %}
+                                <div class="text-danger">
+                                    <strong>学生答案：</strong>
+                                    {% if item.question.question_type == 'judge' %}
+                                        {{ '正确' if item.student_answer == 'T' else '错误' }}
+                                    {% else %}
+                                        {{ item.student_answer }}
+                                    {% endif %}
+                                </div>
+                                <div class="text-success">
+                                    <strong>正确答案：</strong>
+                                    {% if item.question.question_type == 'judge' %}
+                                        {{ '正确' if item.question.correct_answer == 'T' else '错误' }}
+                                    {% else %}
+                                        {{ item.question.correct_answer }}
+                                    {% endif %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+
+                    <div class="text-center mt-4">
+                        <a href="{{ url_for('admin.results') }}" class="btn btn-primary">
+                            <i class="bi bi-arrow-left me-2"></i>返回列表
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
